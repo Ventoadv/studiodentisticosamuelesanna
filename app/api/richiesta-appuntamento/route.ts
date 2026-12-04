@@ -7,10 +7,15 @@
 //   BOOKING_FROM_EMAIL  mittente sul dominio verificato,
 //                       es. prenotazioni@studiodentisticosamuelesanna.it
 //   BOOKING_FROM_NAME   nome del mittente (facoltativo)
+//   BOOKING_REPLY_TO    indirizzo a cui il paziente risponde (facoltativo,
+//                       predefinito il primo di BOOKING_TO_EMAIL)
+// Partono due email (modelli in lib/emails.ts): una allo studio con dati e
+// risposte al test, una di conferma di ricezione al paziente.
 // Senza BREVO_API_KEY, in sviluppo la richiesta viene solo stampata nel
 // terminale; in produzione risponde con un errore così il form propone di chiamare.
 import { NextResponse } from "next/server";
 import { ALL_SLOTS, isBookable, parseIso, formatLongDate } from "@/lib/booking";
+import { patientEmail, studioEmail } from "@/lib/emails";
 
 type Body = {
   nome?: string;
@@ -25,7 +30,6 @@ type Body = {
 };
 
 const clean = (v: unknown, max = 120) => (typeof v === "string" ? v.trim().slice(0, max) : "");
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export async function POST(req: Request) {
   let body: Body;
@@ -65,66 +69,68 @@ export async function POST(req: Request) {
   const quiz = Array.isArray(body.quiz)
     ? body.quiz.slice(0, 10).map((q) => ({ question: clean(q?.question, 200), answer: clean(q?.answer, 200) }))
     : [];
-  const quando = `${formatLongDate(parseIso(r.data))} alle ${r.orario}`;
+  const data = {
+    ...r,
+    giorno: formatLongDate(parseIso(r.data)),
+    quiz,
+  };
 
-  const text = [
-    "Nuova richiesta di appuntamento dal test salute orale",
-    "",
-    `Nome: ${r.nome} ${r.cognome}`,
-    `Telefono: ${r.telefono}`,
-    `Email: ${r.email}`,
-    `Preferenza: ${quando}`,
-    "",
-    "Risposte al test:",
-    ...quiz.map((q) => `- ${q.question}\n  ${q.answer}`),
-    "",
-    "Consenso al trattamento dei dati: sì",
-  ].join("\n");
-
-  const html = `
-    <h2 style="font-family:sans-serif;color:#0A1C3E">Nuova richiesta di appuntamento</h2>
-    <table style="font-family:sans-serif;font-size:15px;border-collapse:collapse">
-      <tr><td style="padding:4px 12px 4px 0;color:#5B6578">Nome</td><td><strong>${esc(r.nome)} ${esc(r.cognome)}</strong></td></tr>
-      <tr><td style="padding:4px 12px 4px 0;color:#5B6578">Telefono</td><td><a href="tel:${esc(r.telefono.replace(/[^\d+]/g, ""))}">${esc(r.telefono)}</a></td></tr>
-      <tr><td style="padding:4px 12px 4px 0;color:#5B6578">Email</td><td><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></td></tr>
-      <tr><td style="padding:4px 12px 4px 0;color:#5B6578">Preferenza</td><td><strong>${esc(quando)}</strong></td></tr>
-    </table>
-    <h3 style="font-family:sans-serif;color:#0A1C3E;margin-top:24px">Risposte al test</h3>
-    <ul style="font-family:sans-serif;font-size:15px">
-      ${quiz.map((q) => `<li><span style="color:#5B6578">${esc(q.question)}</span><br><strong>${esc(q.answer)}</strong></li>`).join("")}
-    </ul>
-    <p style="font-family:sans-serif;font-size:13px;color:#5B6578">Consenso al trattamento dei dati: sì. Da confermare telefonicamente con il paziente.</p>`;
+  // Le immagini delle email devono avere un URL pubblico assoluto.
+  const assetBase = process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : new URL(req.url).origin;
+  const toStudio = studioEmail(data, assetBase);
+  const toPatient = patientEmail(data, assetBase);
 
   const key = process.env.BREVO_API_KEY;
-  const to = process.env.BOOKING_TO_EMAIL;
+  const to = (process.env.BOOKING_TO_EMAIL ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
   const fromEmail = process.env.BOOKING_FROM_EMAIL;
-  const fromName = process.env.BOOKING_FROM_NAME ?? "Test salute orale";
+  const fromName = process.env.BOOKING_FROM_NAME ?? "Studio Dentistico Dott. Samuele Sanna";
+  const replyTo = process.env.BOOKING_REPLY_TO?.trim() || to[0];
 
-  if (!key || !to || !fromEmail) {
+  if (!key || !to.length || !fromEmail) {
     if (process.env.NODE_ENV !== "production") {
-      console.log("[richiesta-appuntamento] (sviluppo, email non configurata)\n" + text);
+      console.log("[richiesta-appuntamento] (sviluppo, email non configurata)\n" + toStudio.text);
       return NextResponse.json({ ok: true, dev: true });
     }
     console.error("[richiesta-appuntamento] BREVO_API_KEY, BOOKING_TO_EMAIL o BOOKING_FROM_EMAIL mancanti");
     return NextResponse.json({ error: "Invio non configurato" }, { status: 503 });
   }
 
-  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      sender: { email: fromEmail, name: fromName },
-      to: to.split(",").map((email) => ({ email: email.trim() })),
-      replyTo: { email: r.email, name: `${r.nome} ${r.cognome}` },
-      subject: `Richiesta appuntamento: ${r.nome} ${r.cognome}, ${quando}`,
-      textContent: text,
-      htmlContent: html,
-      tags: ["test-salute-orale"],
-    }),
+  const send = (payload: Record<string, unknown>) =>
+    fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ sender: { email: fromEmail, name: fromName }, ...payload }),
+    });
+
+  // 1. Allo studio: è l'invio che conta, se fallisce il modulo lo segnala.
+  const res = await send({
+    to: to.map((email) => ({ email })),
+    replyTo: { email: r.email, name: `${r.nome} ${r.cognome}` },
+    subject: toStudio.subject,
+    textContent: toStudio.text,
+    htmlContent: toStudio.html,
+    tags: ["test-salute-orale", "studio"],
   });
   if (!res.ok) {
-    console.error("[richiesta-appuntamento] Brevo", res.status, await res.text());
+    console.error("[richiesta-appuntamento] Brevo studio", res.status, await res.text());
     return NextResponse.json({ error: "Invio non riuscito" }, { status: 502 });
   }
+
+  // 2. Conferma al paziente: se non parte, la richiesta resta valida.
+  const conf = await send({
+    to: [{ email: r.email, name: `${r.nome} ${r.cognome}` }],
+    replyTo: { email: replyTo, name: fromName },
+    subject: toPatient.subject,
+    textContent: toPatient.text,
+    htmlContent: toPatient.html,
+    tags: ["test-salute-orale", "conferma-paziente"],
+  });
+  if (!conf.ok) console.error("[richiesta-appuntamento] Brevo conferma", conf.status, await conf.text());
+
   return NextResponse.json({ ok: true });
 }

@@ -1,5 +1,5 @@
-// Riceve la richiesta di appuntamento e la inoltra allo studio via email
-// con Brevo (API transazionale; il dominio studiodentisticosamuelesanna.it
+// Riceve la richiesta di appuntamento, la inoltra allo studio via email
+// e manda al richiedente una conferma di ricezione, con Brevo (API transazionale; il dominio studiodentisticosamuelesanna.it
 // è già verificato su Brevo). Variabili d'ambiente su Vercel:
 //   BREVO_API_KEY       chiave API di Brevo (SMTP & API → API keys)
 //   BOOKING_TO_EMAIL    indirizzo dello studio che riceve le richieste
@@ -7,10 +7,14 @@
 //   BOOKING_FROM_EMAIL  mittente sul dominio verificato,
 //                       es. prenotazioni@studiodentisticosamuelesanna.it
 //   BOOKING_FROM_NAME   nome del mittente (facoltativo)
+// I template HTML delle due email sono in lib/email.ts; i loghi PNG vengono
+// presi da public/brand/email/ sul dominio di produzione di Vercel.
 // Senza BREVO_API_KEY, in sviluppo la richiesta viene solo stampata nel
 // terminale; in produzione risponde con un errore così il form propone di chiamare.
 import { NextResponse } from "next/server";
 import { ALL_SLOTS, isBookable, parseIso, formatLongDate } from "@/lib/booking";
+import { patientEmail, patientText, studioEmail } from "@/lib/email";
+import { STUDIO } from "@/lib/site";
 
 type Body = {
   nome?: string;
@@ -25,7 +29,13 @@ type Body = {
 };
 
 const clean = (v: unknown, max = 120) => (typeof v === "string" ? v.trim().slice(0, max) : "");
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Indirizzo da cui le email caricano i loghi: il dominio di produzione
+ *  (le anteprime Vercel possono essere protette da login). */
+function assetBase(req: Request) {
+  const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return prod ? `https://${prod}` : new URL(req.url).origin;
+}
 
 export async function POST(req: Request) {
   let body: Body;
@@ -81,19 +91,9 @@ export async function POST(req: Request) {
     "Consenso al trattamento dei dati: sì",
   ].join("\n");
 
-  const html = `
-    <h2 style="font-family:sans-serif;color:#0A1C3E">Nuova richiesta di appuntamento</h2>
-    <table style="font-family:sans-serif;font-size:15px;border-collapse:collapse">
-      <tr><td style="padding:4px 12px 4px 0;color:#5B6578">Nome</td><td><strong>${esc(r.nome)} ${esc(r.cognome)}</strong></td></tr>
-      <tr><td style="padding:4px 12px 4px 0;color:#5B6578">Telefono</td><td><a href="tel:${esc(r.telefono.replace(/[^\d+]/g, ""))}">${esc(r.telefono)}</a></td></tr>
-      <tr><td style="padding:4px 12px 4px 0;color:#5B6578">Email</td><td><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></td></tr>
-      <tr><td style="padding:4px 12px 4px 0;color:#5B6578">Preferenza</td><td><strong>${esc(quando)}</strong></td></tr>
-    </table>
-    <h3 style="font-family:sans-serif;color:#0A1C3E;margin-top:24px">Risposte al test</h3>
-    <ul style="font-family:sans-serif;font-size:15px">
-      ${quiz.map((q) => `<li><span style="color:#5B6578">${esc(q.question)}</span><br><strong>${esc(q.answer)}</strong></li>`).join("")}
-    </ul>
-    <p style="font-family:sans-serif;font-size:13px;color:#5B6578">Consenso al trattamento dei dati: sì. Da confermare telefonicamente con il paziente.</p>`;
+  const assets = assetBase(req);
+  const mail = { ...r, quando };
+  const html = studioEmail(mail, quiz, assets);
 
   const key = process.env.BREVO_API_KEY;
   const to = process.env.BOOKING_TO_EMAIL;
@@ -109,22 +109,42 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invio non configurato" }, { status: 503 });
   }
 
-  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
-    method: "POST",
-    headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      sender: { email: fromEmail, name: fromName },
-      to: to.split(",").map((email) => ({ email: email.trim() })),
-      replyTo: { email: r.email, name: `${r.nome} ${r.cognome}` },
-      subject: `Richiesta appuntamento: ${r.nome} ${r.cognome}, ${quando}`,
-      textContent: text,
-      htmlContent: html,
-      tags: ["test-salute-orale"],
-    }),
+  const recipients = to
+    .split(",")
+    .map((email) => email.trim())
+    .filter(Boolean);
+  const send = (payload: object) =>
+    fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ sender: { email: fromEmail, name: fromName }, ...payload }),
+    });
+
+  const res = await send({
+    to: recipients.map((email) => ({ email })),
+    replyTo: { email: r.email, name: `${r.nome} ${r.cognome}` },
+    subject: `Richiesta appuntamento: ${r.nome} ${r.cognome}, ${quando}`,
+    textContent: text,
+    htmlContent: html,
+    tags: ["test-salute-orale"],
   });
   if (!res.ok) {
     console.error("[richiesta-appuntamento] Brevo", res.status, await res.text());
     return NextResponse.json({ error: "Invio non riuscito" }, { status: 502 });
   }
+
+  // Conferma al richiedente. Se non parte, la richiesta allo studio è già
+  // arrivata: si registra l'errore ma il paziente vede comunque "inviata".
+  const conf = await send({
+    sender: { email: fromEmail, name: STUDIO.name },
+    to: [{ email: r.email, name: `${r.nome} ${r.cognome}` }],
+    replyTo: { email: recipients[0], name: STUDIO.name },
+    subject: "Abbiamo ricevuto la tua richiesta di appuntamento",
+    textContent: patientText(mail),
+    htmlContent: patientEmail(mail, assets),
+    tags: ["test-salute-orale", "conferma-paziente"],
+  });
+  if (!conf.ok) console.error("[richiesta-appuntamento] Brevo conferma", conf.status, await conf.text());
+
   return NextResponse.json({ ok: true });
 }

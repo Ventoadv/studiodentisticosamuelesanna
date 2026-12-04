@@ -40,6 +40,20 @@ già verificato su Brevo). Su Vercel → Settings → Environment Variables:
 | `BOOKING_FROM_EMAIL` | mittente sul dominio verificato, es. `prenotazioni@studiodentisticosamuelesanna.it` |
 | `BOOKING_FROM_NAME` | nome del mittente (facoltativo, predefinito "Test salute orale") |
 
+Partono due email, con template HTML in `lib/email.ts` (colori del design
+system, loghi PNG in `public/brand/email/` caricati dal dominio di produzione
+Vercel):
+
+- allo studio: dati del paziente, preferenza, risposte al test, pulsanti
+  "Chiama" e "Rispondi" (il "Rispondi" va al paziente);
+- al richiedente: conferma di ricezione, senza le risposte al test, firmata
+  con il nome dello studio (il "Rispondi" va al primo indirizzo di
+  `BOOKING_TO_EMAIL`). Se questa non parte, la richiesta resta valida.
+
+In sviluppo le due email si vedono nel browser:
+`/api/anteprima-email/?tipo=studio` e `/api/anteprima-email/?tipo=paziente`
+(dati segnaposto; in produzione la route risponde 404).
+
 Senza queste variabili, in sviluppo la richiesta viene stampata nel terminale;
 in produzione il modulo mostra un errore e invita a chiamare lo studio.
 

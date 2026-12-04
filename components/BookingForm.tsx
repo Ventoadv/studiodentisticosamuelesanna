@@ -35,7 +35,7 @@ export function BookingForm({ quiz }: { quiz: QuizSummary }) {
         <h2 ref={sentRef} tabIndex={-1}>Richiesta inviata</h2>
         <p>
           Grazie. Abbiamo ricevuto la tua preferenza per <strong>{formatLongDate(parseIso(date))}</strong> alle{" "}
-          <strong>{time}</strong>. Ti contatteremo per confermare l’appuntamento o proporti un orario alternativo.
+          <strong>{time}</strong>. Ti contatteremo per confermare l’appuntamento o proporti un orario alternativo. Ti abbiamo inviato un riepilogo via email.
         </p>
         <p className="booking__small">
           Per qualsiasi necessità puoi chiamarci al <a href={STUDIO.phoneHref}>{STUDIO.phoneDisplay}</a>.

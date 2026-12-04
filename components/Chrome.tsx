@@ -1,15 +1,14 @@
-import { SITE_URL, STUDIO, asset } from "@/lib/site";
+import { STUDIO, asset } from "@/lib/site";
 
 export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="container site-header__inner">
-        <a href={SITE_URL} className="site-header__logo" aria-label={`${STUDIO.name}, vai al sito`}>
+        <div className="site-header__logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={asset("/brand/logo-sanna-oro.svg")} alt="" width={746} height={194} />
-        </a>
-        <nav aria-label="Collegamenti rapidi" className="site-header__nav">
-          <a href={SITE_URL}>Torna al sito</a>
+          <img src={asset("/brand/logo-sanna-oro.svg")} alt={STUDIO.name} width={746} height={194} />
+        </div>
+        <nav aria-label="Contatti" className="site-header__nav">
           <a href={STUDIO.phoneHref} className="site-header__phone">
             <span className="visually-hidden">Chiama lo studio al </span>
             {STUDIO.phoneDisplay}
@@ -34,7 +33,7 @@ export function SiteFooter() {
           {STUDIO.director}
         </address>
         <p className="site-footer__legal">
-          Il test ha solo scopo informativo, non sostituisce una visita odontoiatrica e non invia né salva le tue risposte.
+          Il test ha solo scopo informativo, non sostituisce una visita odontoiatrica e le risposte vengono inviate allo studio solo se invii la richiesta di appuntamento.
         </p>
       </div>
     </footer>

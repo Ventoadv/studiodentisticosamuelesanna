@@ -3,15 +3,12 @@
 // I testi della schermata finale (campo "note") sono una bozza da far
 // validare allo studio: niente promesse di risultato né superlativi
 // (pubblicità sanitaria, L. 145/2018 art. 1 c. 525).
-import { SITE_URL } from "./site";
 
 export type Option = {
   id: string;
   label: string;
   /** Frase mostrata nel riepilogo finale. */
   note?: string;
-  /** Pagina del sito collegata (solo domanda 1). */
-  link?: { href: string; label: string };
 };
 
 export type Question = {
@@ -31,25 +28,21 @@ export const QUESTIONS: Question[] = [
         id: "denti-mancanti",
         label: "Vorrei sostituire uno o più denti mancanti.",
         note: "Durante la prima visita valutiamo insieme le soluzioni possibili per sostituire i denti mancanti.",
-        link: { href: `${SITE_URL}/implantologia/`, label: "Implantologia e chirurgia avanzata" },
       },
       {
         id: "gengive",
         label: "Vorrei fare un controllo o prendermi cura delle mie gengive.",
         note: "Un controllo è il primo passo per conoscere lo stato di salute di denti e gengive.",
-        link: { href: `${SITE_URL}/parodontologia-igiene/`, label: "Parodontologia e igiene" },
       },
       {
         id: "allineare",
         label: "Vorrei allineare i denti.",
         note: "Alla prima visita valutiamo il tuo caso e ti illustriamo i percorsi ortodontici adatti a te.",
-        link: { href: `${SITE_URL}/ortodonzia/`, label: "Ortodonzia" },
       },
       {
         id: "curare-estetica",
         label: "Vorrei curare un dente o migliorare l’aspetto del mio sorriso.",
         note: "Partiamo da una visita per capire di cosa ha bisogno il dente e quali trattamenti sono indicati.",
-        link: { href: `${SITE_URL}/trattamenti/`, label: "Trattamenti" },
       },
     ],
   },
@@ -125,7 +118,7 @@ export const QUESTIONS: Question[] = [
       {
         id: "pronto",
         label: "Niente, sono pronto a iniziare.",
-        note: "Ottimo: il passo successivo è prenotare la prima visita.",
+        note: "Il passo successivo è richiedere la prima visita: puoi farlo qui sotto.",
       },
     ],
   },

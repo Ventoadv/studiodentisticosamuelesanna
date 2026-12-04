@@ -1,10 +1,13 @@
 // Riceve la richiesta di appuntamento e la inoltra allo studio via email
-// (Resend, https://resend.com). Variabili d'ambiente su Vercel:
-//   RESEND_API_KEY      chiave API di Resend
+// con Brevo (API transazionale; il dominio studiodentisticosamuelesanna.it
+// è già verificato su Brevo). Variabili d'ambiente su Vercel:
+//   BREVO_API_KEY       chiave API di Brevo (SMTP & API → API keys)
 //   BOOKING_TO_EMAIL    indirizzo dello studio che riceve le richieste
-//   BOOKING_FROM_EMAIL  mittente su un dominio verificato in Resend
-//                       (es. "Test salute orale <prenotazioni@studiodentisticosamuelesanna.it>")
-// Senza RESEND_API_KEY, in sviluppo la richiesta viene solo stampata nel
+//                       (più indirizzi separati da virgola)
+//   BOOKING_FROM_EMAIL  mittente sul dominio verificato,
+//                       es. prenotazioni@studiodentisticosamuelesanna.it
+//   BOOKING_FROM_NAME   nome del mittente (facoltativo)
+// Senza BREVO_API_KEY, in sviluppo la richiesta viene solo stampata nel
 // terminale; in produzione risponde con un errore così il form propone di chiamare.
 import { NextResponse } from "next/server";
 import { ALL_SLOTS, isBookable, parseIso, formatLongDate } from "@/lib/booking";
@@ -92,33 +95,35 @@ export async function POST(req: Request) {
     </ul>
     <p style="font-family:sans-serif;font-size:13px;color:#5B6578">Consenso al trattamento dei dati: sì. Da confermare telefonicamente con il paziente.</p>`;
 
-  const key = process.env.RESEND_API_KEY;
+  const key = process.env.BREVO_API_KEY;
   const to = process.env.BOOKING_TO_EMAIL;
-  const from = process.env.BOOKING_FROM_EMAIL ?? "Test salute orale <onboarding@resend.dev>";
+  const fromEmail = process.env.BOOKING_FROM_EMAIL;
+  const fromName = process.env.BOOKING_FROM_NAME ?? "Test salute orale";
 
-  if (!key || !to) {
+  if (!key || !to || !fromEmail) {
     if (process.env.NODE_ENV !== "production") {
       console.log("[richiesta-appuntamento] (sviluppo, email non configurata)\n" + text);
       return NextResponse.json({ ok: true, dev: true });
     }
-    console.error("[richiesta-appuntamento] RESEND_API_KEY o BOOKING_TO_EMAIL mancanti");
+    console.error("[richiesta-appuntamento] BREVO_API_KEY, BOOKING_TO_EMAIL o BOOKING_FROM_EMAIL mancanti");
     return NextResponse.json({ error: "Invio non configurato" }, { status: 503 });
   }
 
-  const res = await fetch("https://api.resend.com/emails", {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
-      from,
-      to: to.split(",").map((s) => s.trim()),
-      reply_to: r.email,
+      sender: { email: fromEmail, name: fromName },
+      to: to.split(",").map((email) => ({ email: email.trim() })),
+      replyTo: { email: r.email, name: `${r.nome} ${r.cognome}` },
       subject: `Richiesta appuntamento: ${r.nome} ${r.cognome}, ${quando}`,
-      text,
-      html,
+      textContent: text,
+      htmlContent: html,
+      tags: ["test-salute-orale"],
     }),
   });
   if (!res.ok) {
-    console.error("[richiesta-appuntamento] Resend", res.status, await res.text());
+    console.error("[richiesta-appuntamento] Brevo", res.status, await res.text());
     return NextResponse.json({ error: "Invio non riuscito" }, { status: 502 });
   }
   return NextResponse.json({ ok: true });

@@ -38,7 +38,13 @@ già verificato su Brevo). Su Vercel → Settings → Environment Variables:
 | `BREVO_API_KEY` | chiave API di Brevo (SMTP & API → API keys) |
 | `BOOKING_TO_EMAIL` | email dello studio che riceve le richieste (anche più indirizzi separati da virgola) |
 | `BOOKING_FROM_EMAIL` | mittente sul dominio verificato, es. `prenotazioni@studiodentisticosamuelesanna.it` |
-| `BOOKING_FROM_NAME` | nome del mittente (facoltativo, predefinito "Test salute orale") |
+| `BOOKING_FROM_NAME` | nome del mittente (facoltativo, predefinito "Studio Dentistico Dott. Samuele Sanna") |
+| `BOOKING_REPLY_TO` | indirizzo a cui risponde il paziente (facoltativo, predefinito il primo di `BOOKING_TO_EMAIL`) |
+
+Partono due email, con i modelli in `lib/emails.ts` e i loghi PNG in `public/email/`:
+una allo studio (dati del paziente, giorno e orario preferiti, risposte al test,
+"rispondi a" = paziente) e una di conferma di ricezione al paziente (senza le
+risposte al test). Se la conferma al paziente non parte, la richiesta resta valida.
 
 Senza queste variabili, in sviluppo la richiesta viene stampata nel terminale;
 in produzione il modulo mostra un errore e invita a chiamare lo studio.

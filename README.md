@@ -1,13 +1,16 @@
 # Test salute orale – Studio Dentistico Dott. Samuele Sanna
 
 Pagina Next.js separata dal sito WordPress (studiodentisticosamuelesanna.it):
-un test a più passaggi in quattro domande, con riepilogo finale e invito a
-prenotare la prima visita. Le risposte restano nel browser: nulla viene inviato
-o salvato.
+un test a più passaggi in quattro domande, con riepilogo finale e modulo di
+richiesta appuntamento (nome, cognome, telefono, email, giorno dal calendario e
+fascia oraria). Il quiz si usa prima del lancio del sito, quindi non ci sono
+link verso studiodentisticosamuelesanna.it.
 
 - Pagina: `/test-salute-orale/` (la radice reindirizza lì)
 - Contenuti delle domande: `lib/quiz.ts` (dal PDF del quiz, alla lettera)
-- Dati dello studio e link al sito: `lib/site.ts`
+- Dati dello studio: `lib/site.ts`
+- Calendario e fasce orarie (Lun–Ven 9:30–13:00, 14:00–19:00, slot da 30 min, festivi esclusi, prossimi 60 giorni): `lib/booking.ts`
+- Modulo: `components/BookingForm.tsx` · invio: `app/api/richiesta-appuntamento/route.ts`
 - Stili e design system (blu notte #0A1C3E, oro #D7B46A, oro testo #8A6A2B, Jost): `app/globals.css`
 - Loghi: `public/brand/`
 
@@ -16,15 +19,27 @@ o salvato.
 ```bash
 npm install
 npm run dev        # http://localhost:3000/test-salute-orale/
-npm run build      # export statico in out/
+npm run build
 ```
 
 ## Pubblicazione
 
 Hosting su **Vercel**, collegato a questo repo: ogni push su `main` va in
-produzione, ogni branch/PR ha la sua anteprima. Vercel riconosce Next.js da
-solo, nessuna impostazione da cambiare. Il progetto è un export statico
-(`output: "export"`), quindi `out/` si può caricare anche su qualsiasi altro
-hosting; `NEXT_PUBLIC_BASE_PATH` serve solo se la pagina vive in una
-sottocartella. La pagina ha `noindex` finché resta un'anteprima
-(`app/layout.tsx`).
+produzione, ogni branch/PR ha la sua anteprima.
+
+### Invio delle richieste
+
+La route `/api/richiesta-appuntamento/` manda ogni richiesta via email allo
+studio con [Resend](https://resend.com). Su Vercel → Settings → Environment
+Variables:
+
+| Variabile | Valore |
+| --- | --- |
+| `RESEND_API_KEY` | chiave API di Resend |
+| `BOOKING_TO_EMAIL` | email dello studio che riceve le richieste (anche più indirizzi separati da virgola) |
+| `BOOKING_FROM_EMAIL` | mittente su un dominio verificato in Resend |
+
+Senza queste variabili, in sviluppo la richiesta viene stampata nel terminale;
+in produzione il modulo mostra un errore e invita a chiamare lo studio.
+
+La pagina ha `noindex` finché resta un'anteprima (`app/layout.tsx`).

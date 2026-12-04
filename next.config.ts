@@ -1,16 +1,12 @@
 import type { NextConfig } from "next";
 
-// Export statico: la cartella out/ si può pubblicare su qualsiasi hosting
-// (Vercel, Netlify, una sottocartella del server WordPress).
-// NEXT_PUBLIC_BASE_PATH serve solo se la pagina vive in una sottocartella;
-// su Vercel resta vuoto.
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-
+// Hosting su Vercel: la pagina del test è statica, la richiesta di
+// appuntamento passa da una route serverless (app/api/richiesta-appuntamento).
 const nextConfig: NextConfig = {
-  output: "export",
   trailingSlash: true,
-  basePath,
-  images: { unoptimized: true },
+  async redirects() {
+    return [{ source: "/", destination: "/test-salute-orale/", permanent: false }];
+  },
 };
 
 export default nextConfig;

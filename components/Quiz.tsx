@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { QUESTIONS, type Option } from "@/lib/quiz";
-import { STUDIO } from "@/lib/site";
+import { BookingForm } from "./BookingForm";
 
 type Answers = Record<string, string>;
 type Stage = "intro" | number | "result";
@@ -128,8 +128,8 @@ function Intro({ headingRef, onStart }: { headingRef: HeadingRef; onStart: () =>
         Quattro domande per conoscerti prima della visita
       </h1>
       <p className="intro__lead">
-        Raccontaci cosa cerchi e chi vuoi accompagnare dal dentista. Alla fine trovi un riepilogo con i
-        prossimi passi per prenotare la prima visita.
+        Raccontaci cosa cerchi e chi vuoi accompagnare dal dentista. Alla fine trovi un riepilogo e puoi
+        richiedere la prima visita scegliendo giorno e orario.
       </p>
       <ul className="intro__facts">
         <li>
@@ -138,7 +138,7 @@ function Intro({ headingRef, onStart }: { headingRef: HeadingRef; onStart: () =>
         <li>
           <strong>1</strong> minuto circa
         </li>
-        <li>Nessun dato inviato</li>
+        <li>Richiesta di appuntamento online</li>
       </ul>
       <button type="button" className="btn btn-gold btn-lg" onClick={onStart}>
         Inizia il test
@@ -161,7 +161,6 @@ function Result({
     question: q,
     option: q.options.find((o) => o.id === answers[q.id]) as Option | undefined,
   }));
-  const area = picked[0].option;
   const notes = picked.map((p) => p.option?.note).filter(Boolean) as string[];
 
   return (
@@ -172,7 +171,7 @@ function Result({
           Grazie, ora sappiamo da dove partire
         </h1>
         <p className="result__lead">
-          Ecco cosa ci hai raccontato e come possiamo accoglierti alla prima visita.
+          Ecco cosa ci hai raccontato e come possiamo accoglierti. Qui sotto puoi richiedere la prima visita.
         </p>
       </div>
 
@@ -184,11 +183,6 @@ function Result({
               <li key={n}>{n}</li>
             ))}
           </ul>
-          {area?.link && (
-            <p className="result__more">
-              Approfondisci: <a href={area.link.href}>{area.link.label}</a>
-            </p>
-          )}
         </div>
 
         <div className="result__panel result__panel--answers">
@@ -207,22 +201,9 @@ function Result({
         </div>
       </div>
 
-      <div className="cta">
-        <div>
-          <h2>Prenota la tua prima visita</h2>
-          <p>
-            Chiamaci o scrivici dalla pagina contatti. {STUDIO.hours}.
-          </p>
-        </div>
-        <div className="cta__buttons">
-          <a className="btn btn-gold" href={STUDIO.contactsUrl}>
-            Prenota la prima visita
-          </a>
-          <a className="btn btn-ghost-light" href={STUDIO.phoneHref}>
-            Chiama {STUDIO.phoneDisplay}
-          </a>
-        </div>
-      </div>
+      <BookingForm
+        quiz={picked.map(({ question, option }) => ({ question: question.title, answer: option?.label ?? "" }))}
+      />
     </section>
   );
 }

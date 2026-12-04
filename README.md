@@ -30,14 +30,15 @@ produzione, ogni branch/PR ha la sua anteprima.
 ### Invio delle richieste
 
 La route `/api/richiesta-appuntamento/` manda ogni richiesta via email allo
-studio con [Resend](https://resend.com). Su Vercel → Settings → Environment
-Variables:
+studio con l'API transazionale di [Brevo](https://www.brevo.com) (dominio
+già verificato su Brevo). Su Vercel → Settings → Environment Variables:
 
 | Variabile | Valore |
 | --- | --- |
-| `RESEND_API_KEY` | chiave API di Resend |
+| `BREVO_API_KEY` | chiave API di Brevo (SMTP & API → API keys) |
 | `BOOKING_TO_EMAIL` | email dello studio che riceve le richieste (anche più indirizzi separati da virgola) |
-| `BOOKING_FROM_EMAIL` | mittente su un dominio verificato in Resend |
+| `BOOKING_FROM_EMAIL` | mittente sul dominio verificato, es. `prenotazioni@studiodentisticosamuelesanna.it` |
+| `BOOKING_FROM_NAME` | nome del mittente (facoltativo, predefinito "Test salute orale") |
 
 Senza queste variabili, in sviluppo la richiesta viene stampata nel terminale;
 in produzione il modulo mostra un errore e invita a chiamare lo studio.

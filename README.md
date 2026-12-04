@@ -21,12 +21,10 @@ npm run build      # export statico in out/
 
 ## Pubblicazione
 
-Il progetto è un export statico (`output: "export"`), quindi `out/` si può
-caricare su qualsiasi hosting. Di default il workflow
-`.github/workflows/deploy.yml` lo pubblica su GitHub Pages a ogni push su
-`main`, sotto `https://ventoadv.github.io/studiodentisticosamuelesanna/`.
-Serve una volta sola: Settings → Pages → Source = **GitHub Actions**.
-
-Per pubblicarlo altrove (es. Vercel o un sottodominio) basta non impostare
-`NEXT_PUBLIC_BASE_PATH`. La pagina ha `noindex` finché resta un'anteprima
+Hosting su **Vercel**, collegato a questo repo: ogni push su `main` va in
+produzione, ogni branch/PR ha la sua anteprima. Vercel riconosce Next.js da
+solo, nessuna impostazione da cambiare. Il progetto è un export statico
+(`output: "export"`), quindi `out/` si può caricare anche su qualsiasi altro
+hosting; `NEXT_PUBLIC_BASE_PATH` serve solo se la pagina vive in una
+sottocartella. La pagina ha `noindex` finché resta un'anteprima
 (`app/layout.tsx`).

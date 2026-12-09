@@ -7,6 +7,12 @@ fascia oraria). Il quiz si usa prima del lancio del sito, quindi non ci sono
 link verso studiodentisticosamuelesanna.it.
 
 - Pagina: `/test-salute-orale/` (la radice reindirizza lì)
+- Landing **Valutazione implantologia**: `/implantologia/`. Quiz a un passo per
+  schermata (6 domande a scelta, poi nome e recapiti con consenso privacy), senza
+  calendario: lo studio ricontatta per fissare la visita. Domande e testi in
+  `lib/quiz-implantologia.ts` (contenuti dalla pagina Implantologia del sito),
+  componente `components/ImplantQuiz.tsx`, stili `app/implantologia/implantologia.css`.
+  Usa la stessa route di invio con `fonte: "implantologia"`.
 - Contenuti delle domande: `lib/quiz.ts` (dal PDF del quiz, alla lettera)
 - Dati dello studio: `lib/site.ts`
 - Calendario e fasce orarie (Lun–Ven 9:30–13:00, 14:00–19:00, slot da 30 min, festivi esclusi, prossimi 60 giorni): `lib/booking.ts`

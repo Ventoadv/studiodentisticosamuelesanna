@@ -19,7 +19,9 @@ export function SiteHeader() {
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({
+  note = "Il test ha solo scopo informativo, non sostituisce una visita odontoiatrica e le risposte vengono inviate allo studio solo se invii la richiesta di appuntamento.",
+}: { note?: string }) {
   return (
     <footer className="site-footer">
       <div className="container site-footer__inner">
@@ -32,9 +34,7 @@ export function SiteFooter() {
           <br />
           {STUDIO.director}
         </address>
-        <p className="site-footer__legal">
-          Il test ha solo scopo informativo, non sostituisce una visita odontoiatrica e le risposte vengono inviate allo studio solo se invii la richiesta di appuntamento.
-        </p>
+        <p className="site-footer__legal">{note}</p>
       </div>
     </footer>
   );

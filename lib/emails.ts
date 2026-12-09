@@ -5,14 +5,23 @@
 // oro testo #8A6A2B su fondi chiari, Jost con ripiego su Futura/Arial.
 import { STUDIO } from "./site";
 
+/** Da quale quiz arriva la richiesta. */
+export type Fonte = "test-salute-orale" | "implantologia";
+
+export const FONTI: Record<Fonte, { quiz: string; tag: string }> = {
+  "test-salute-orale": { quiz: "test salute orale", tag: "test-salute-orale" },
+  implantologia: { quiz: "valutazione implantologia", tag: "implantologia" },
+};
+
 export type BookingEmailData = {
+  fonte: Fonte;
   nome: string;
   cognome: string;
   telefono: string;
   email: string;
-  /** es. "lunedì 7 dicembre 2026" */
-  giorno: string;
-  orario: string;
+  /** es. "lunedì 7 dicembre 2026". Vuoto se il quiz non chiede la data. */
+  giorno?: string;
+  orario?: string;
   quiz: { question: string; answer: string }[];
 };
 
@@ -98,6 +107,7 @@ function layout({ assetBase, preheader, eyebrow, title, body }: {
 
 /** Riquadro in evidenza con giorno e orario richiesti. */
 function whenBox(d: BookingEmailData, label: string) {
+  if (!d.giorno || !d.orario) return "";
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px 0;">
   <tr><td bgcolor="${C.ivory}" style="background:${C.ivory};border:1px solid ${C.line};border-left:4px solid ${C.gold};border-radius:10px;padding:18px 22px;">
     <p style="margin:0 0 4px 0;font-family:${FONT};font-size:11px;line-height:16px;letter-spacing:2.5px;text-transform:uppercase;color:${C.goldText};font-weight:500;">${esc(label)}</p>
@@ -136,10 +146,14 @@ function button(href: string, label: string, kind: "navy" | "outline") {
 /** Email allo studio: nuova richiesta da ricontattare. */
 export function studioEmail(d: BookingEmailData, assetBase: string) {
   const fullName = `${d.nome} ${d.cognome}`;
-  const subject = `Nuova richiesta: ${fullName}, ${d.giorno} ore ${d.orario}`;
+  const fonte = FONTI[d.fonte].quiz;
+  const hasDate = !!(d.giorno && d.orario);
+  const subject = hasDate
+    ? `Nuova richiesta: ${fullName}, ${d.giorno} ore ${d.orario}`
+    : `Nuova richiesta ${fonte}: ${fullName}`;
 
   const quiz = d.quiz.length
-    ? `${sectionTitle("Risposte al test salute orale")}
+    ? `${sectionTitle(`Risposte al ${fonte}`)}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px 0;">
 ${d.quiz
   .map(
@@ -153,7 +167,11 @@ ${d.quiz
     : "";
 
   const body = `
-<p style="margin:0 0 24px 0;">È arrivata una nuova richiesta di prima visita dal test salute orale. La data è una <strong>preferenza</strong> del paziente: va confermata ricontattandolo.</p>
+<p style="margin:0 0 24px 0;">${
+    hasDate
+      ? `È arrivata una nuova richiesta di prima visita dal ${fonte}. La data è una <strong>preferenza</strong> del paziente: va confermata ricontattandolo.`
+      : `È arrivata una nuova richiesta di prima visita dalla ${fonte}. Il paziente chiede di essere <strong>ricontattato</strong> per fissare l'appuntamento.`
+  }</p>
 ${whenBox(d, "Giorno e orario preferiti")}
 ${sectionTitle("Paziente")}
 ${rows([
@@ -166,18 +184,18 @@ ${button(telHref(d.telefono), "Chiama il paziente", "navy")}
 ${button(`mailto:${esc(d.email)}`, "Scrivi un'email", "outline")}
 </tr></table>
 ${quiz}
-<p style="margin:0;padding-top:20px;border-top:1px solid ${C.line};font-family:${FONT};font-size:13px;line-height:20px;color:${C.slate};">Il paziente ha dato il consenso al trattamento dei dati, comprese le risposte al test, per essere ricontattato. Rispondendo a questa email scrivi direttamente al paziente.</p>`;
+<p style="margin:0;padding-top:20px;border-top:1px solid ${C.line};font-family:${FONT};font-size:13px;line-height:20px;color:${C.slate};">Il paziente ha dato il consenso al trattamento dei dati, comprese le risposte al ${fonte}, per essere ricontattato. Rispondendo a questa email scrivi direttamente al paziente.</p>`;
 
   const text = [
-    "Nuova richiesta di prima visita dal test salute orale",
+    `Nuova richiesta di prima visita (${fonte})`,
     "",
-    `Preferenza: ${d.giorno} ore ${d.orario} (da confermare)`,
+    hasDate ? `Preferenza: ${d.giorno} ore ${d.orario} (da confermare)` : "Da ricontattare per fissare la prima visita.",
     "",
     `Nome: ${fullName}`,
     `Telefono: ${d.telefono}`,
     `Email: ${d.email}`,
     "",
-    "Risposte al test:",
+    `Risposte al ${fonte}:`,
     ...d.quiz.map((q, i) => `${i + 1}. ${q.question}\n   ${q.answer}`),
     "",
     "Consenso al trattamento dei dati: sì.",
@@ -188,7 +206,9 @@ ${quiz}
     text,
     html: layout({
       assetBase,
-      preheader: `${fullName} chiede una prima visita ${d.giorno} alle ${d.orario}.`,
+      preheader: hasDate
+        ? `${fullName} chiede una prima visita ${d.giorno} alle ${d.orario}.`
+        : `${fullName} chiede di essere ricontattato per una prima visita.`,
       eyebrow: "Nuova richiesta di appuntamento",
       title: fullName,
       body,
@@ -199,6 +219,7 @@ ${quiz}
 /** Email di conferma di ricezione al paziente. Niente dati sulla salute. */
 export function patientEmail(d: BookingEmailData, assetBase: string) {
   const subject = "Abbiamo ricevuto la tua richiesta di appuntamento";
+  const hasDate = !!(d.giorno && d.orario);
 
   const step = (n: number, t: string) => `<tr>
   <td width="40" valign="top" style="padding:0 0 14px 0;">
@@ -208,12 +229,17 @@ export function patientEmail(d: BookingEmailData, assetBase: string) {
 </tr>`;
 
   const body = `
-<p style="margin:0 0 24px 0;">Ciao ${esc(d.nome)}, grazie per averci scritto. Abbiamo ricevuto la tua richiesta di prima visita con questa preferenza:</p>
+<p style="margin:0 0 24px 0;">Ciao ${esc(d.nome)}, grazie per averci scritto. Abbiamo ricevuto la tua richiesta di prima visita${hasDate ? " con questa preferenza:" : "."}</p>
 ${whenBox(d, "La tua preferenza")}
 ${sectionTitle("Cosa succede ora")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
-${step(1, "Lo studio verifica la disponibilità per il giorno e l'orario che hai indicato.")}
-${step(2, `Ti contattiamo al numero <strong style="font-weight:500;color:${C.navy};">${esc(d.telefono)}</strong> per confermare l'appuntamento o proporti un orario alternativo.`)}
+${
+  hasDate
+    ? `${step(1, "Lo studio verifica la disponibilità per il giorno e l'orario che hai indicato.")}
+${step(2, `Ti contattiamo al numero <strong style="font-weight:500;color:${C.navy};">${esc(d.telefono)}</strong> per confermare l'appuntamento o proporti un orario alternativo.`)}`
+    : `${step(1, "Lo studio legge le risposte che ci hai dato.")}
+${step(2, `Ti contattiamo al numero <strong style="font-weight:500;color:${C.navy};">${esc(d.telefono)}</strong> per fissare insieme giorno e orario della prima visita.`)}`
+}
 ${step(3, "Alla prima visita ti spieghiamo ogni passaggio e rispondiamo alle tue domande.")}
 </table>
 <p style="margin:0 0 28px 0;font-size:15px;line-height:24px;color:${C.slate};">Questa email conferma che abbiamo ricevuto la richiesta: l'appuntamento sarà fissato solo dopo il nostro contatto.</p>
@@ -234,8 +260,15 @@ ${rows([
   const text = [
     `Ciao ${d.nome}, grazie per averci scritto.`,
     "",
-    `Abbiamo ricevuto la tua richiesta di prima visita per ${d.giorno} alle ${d.orario}.`,
-    `Ti contatteremo al numero ${d.telefono} per confermare l'appuntamento o proporti un orario alternativo.`,
+    ...(hasDate
+      ? [
+          `Abbiamo ricevuto la tua richiesta di prima visita per ${d.giorno} alle ${d.orario}.`,
+          `Ti contatteremo al numero ${d.telefono} per confermare l'appuntamento o proporti un orario alternativo.`,
+        ]
+      : [
+          "Abbiamo ricevuto la tua richiesta di prima visita.",
+          `Ti contatteremo al numero ${d.telefono} per fissare insieme giorno e orario.`,
+        ]),
     "L'appuntamento sarà fissato solo dopo il nostro contatto.",
     "",
     `Per qualsiasi necessità: ${STUDIO.phoneDisplay}`,
@@ -250,7 +283,9 @@ ${rows([
     text,
     html: layout({
       assetBase,
-      preheader: `Ti contatteremo per confermare la visita di ${d.giorno} alle ${d.orario}.`,
+      preheader: hasDate
+        ? `Ti contatteremo per confermare la visita di ${d.giorno} alle ${d.orario}.`
+        : "Ti contatteremo per fissare la prima visita.",
       eyebrow: "Richiesta ricevuta",
       title: "Grazie, abbiamo ricevuto la tua richiesta",
       body,

@@ -1,4 +1,5 @@
-// Riceve la richiesta di appuntamento e la inoltra allo studio via email
+// Riceve le richieste di appuntamento (test salute orale e valutazione
+// implantologia, campo "fonte") e le inoltra allo studio via email
 // con Brevo (API transazionale; il dominio studiodentisticosamuelesanna.it
 // è già verificato su Brevo). Variabili d'ambiente su Vercel:
 //   BREVO_API_KEY       chiave API di Brevo (SMTP & API → API keys)
@@ -15,9 +16,10 @@
 // terminale; in produzione risponde con un errore così il form propone di chiamare.
 import { NextResponse } from "next/server";
 import { ALL_SLOTS, isBookable, parseIso, formatLongDate } from "@/lib/booking";
-import { patientEmail, studioEmail } from "@/lib/emails";
+import { FONTI, patientEmail, studioEmail, type Fonte } from "@/lib/emails";
 
 type Body = {
+  fonte?: string;
   nome?: string;
   cognome?: string;
   telefono?: string;
@@ -42,6 +44,10 @@ export async function POST(req: Request) {
   // Bot che compilano il campo nascosto: risposta positiva, nessun invio.
   if (clean(body.sito)) return NextResponse.json({ ok: true });
 
+  // "implantologia" non chiede giorno e orario: lo studio ricontatta per fissarli.
+  const fonte: Fonte = body.fonte === "implantologia" ? "implantologia" : "test-salute-orale";
+  const needsDate = fonte === "test-salute-orale";
+
   const r = {
     nome: clean(body.nome),
     cognome: clean(body.cognome),
@@ -60,9 +66,8 @@ export async function POST(req: Request) {
     r.cognome &&
     /^\+?[\d\s.-]{8,16}$/.test(r.telefono) &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email) &&
-    /^\d{4}-\d{2}-\d{2}$/.test(r.data) &&
-    isBookable(parseIso(r.data), yesterday) &&
-    ALL_SLOTS.includes(r.orario) &&
+    (!needsDate ||
+      (/^\d{4}-\d{2}-\d{2}$/.test(r.data) && isBookable(parseIso(r.data), yesterday) && ALL_SLOTS.includes(r.orario))) &&
     body.privacy === true;
   if (!valid) return NextResponse.json({ error: "Dati mancanti o non validi" }, { status: 422 });
 
@@ -71,7 +76,9 @@ export async function POST(req: Request) {
     : [];
   const data = {
     ...r,
-    giorno: formatLongDate(parseIso(r.data)),
+    fonte,
+    giorno: needsDate ? formatLongDate(parseIso(r.data)) : undefined,
+    orario: needsDate ? r.orario : undefined,
     quiz,
   };
 
@@ -114,7 +121,7 @@ export async function POST(req: Request) {
     subject: toStudio.subject,
     textContent: toStudio.text,
     htmlContent: toStudio.html,
-    tags: ["test-salute-orale", "studio"],
+    tags: [FONTI[fonte].tag, "studio"],
   });
   if (!res.ok) {
     console.error("[richiesta-appuntamento] Brevo studio", res.status, await res.text());
@@ -128,7 +135,7 @@ export async function POST(req: Request) {
     subject: toPatient.subject,
     textContent: toPatient.text,
     htmlContent: toPatient.html,
-    tags: ["test-salute-orale", "conferma-paziente"],
+    tags: [FONTI[fonte].tag, "conferma-paziente"],
   });
   if (!conf.ok) console.error("[richiesta-appuntamento] Brevo conferma", conf.status, await conf.text());
 

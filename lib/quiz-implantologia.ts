@@ -141,39 +141,3 @@ export function notesFor(answers: ImplantAnswers): Note[] {
 
   return notes;
 }
-
-/** Contenuti della landing, dalla pagina Implantologia del sito. */
-export const SOLUTIONS = [
-  {
-    n: "01",
-    title: "Impianto singolo",
-    when: "Se manca un solo dente",
-    text: "Un impianto e una corona sostituiscono il dente perso. Il risultato si integra con il resto del sorriso per forma e colore.",
-  },
-  {
-    n: "02",
-    title: "Più denti o un’arcata intera",
-    when: "Se mancano più denti o porti una dentiera",
-    text: "Pochi impianti strategici possono sostenere un ponte o un’intera arcata fissa, che non devi rimuovere la sera e che rimane salda mentre mangi e parli.",
-  },
-  {
-    n: "03",
-    title: "Carico immediato",
-    when: "Se le condizioni dell’osso lo permettono",
-    text: "In alcuni casi, dopo una valutazione accurata, nello stesso giorno dell’intervento si fissano denti provvisori sugli impianti.",
-  },
-];
-
-export const JOURNEY = [
-  { when: "Primo appuntamento", title: "Visita e ascolto", text: "Ci racconti cosa ti preoccupa e cosa desideri. Il dottore visita la bocca e valuta gli esami che hai già." },
-  { when: "Prima dell’intervento", title: "Diagnosi 3D e piano di cura", text: "Con le immagini tridimensionali progettiamo la posizione degli impianti. Ricevi un piano scritto con fasi, tempi, alternative e costi." },
-  { when: "Il giorno dell’intervento", title: "Inserimento dell’impianto", text: "In anestesia locale, in un ambiente sterile. Ti spieghiamo cosa stiamo facendo e ci fermiamo se hai bisogno di una pausa." },
-  { when: "Le settimane successive", title: "Guarigione", text: "L’osso si integra con l’impianto. Nel frattempo, dove serve, porti un dente provvisorio. Ti seguiamo con controlli programmati." },
-  { when: "A guarigione completata", title: "Dente definitivo e controlli", text: "Fissiamo la corona definitiva e ti mostriamo come pulire bene l’impianto. I controlli periodici lo mantengono sano nel tempo." },
-];
-
-export const COMFORT = [
-  "Anestesia locale e tecniche mininvasive senza bisturi, quando le condizioni cliniche lo consentono, per ridurre il fastidio",
-  "Tempi dedicati, senza fretta, con pause quando servono",
-  "Indicazioni scritte e assistenza post trattamento",
-];

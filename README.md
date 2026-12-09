@@ -8,9 +8,9 @@ link verso studiodentisticosamuelesanna.it.
 
 - Pagina: `/test-salute-orale/` (la radice reindirizza lì)
 - Landing **Valutazione implantologia**: `/implantologia/`. Quiz a un passo per
-  schermata (6 domande a scelta, poi nome e recapiti con consenso privacy), senza
+  schermata (6 domande a scelta, poi nome e recapiti con consenso privacy) e footer, senza
   calendario: lo studio ricontatta per fissare la visita. Domande e testi in
-  `lib/quiz-implantologia.ts` (contenuti dalla pagina Implantologia del sito),
+  `lib/quiz-implantologia.ts`,
   componente `components/ImplantQuiz.tsx`, stili `app/implantologia/implantologia.css`.
   Usa la stessa route di invio con `fonte: "implantologia"`.
 - Contenuti delle domande: `lib/quiz.ts` (dal PDF del quiz, alla lettera)

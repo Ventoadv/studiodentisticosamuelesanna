@@ -1,7 +1,8 @@
 /* Landing "Valutazione implantologia": quiz a un passo per schermata dentro
-   l'hero blu notte. Riusa variabili, bottoni e header/footer di globals.css. */
+   l'hero blu notte, seguito dal footer. Riusa variabili, bottoni e header/footer di globals.css. */
 
-.lp { flex: 1; }
+.lp { flex: 1; display: flex; flex-direction: column; }
+.lp-hero { flex: 1; }
 .lp-eyebrow {
   margin: 0 0 1rem; text-transform: uppercase; letter-spacing: .22em;
   font-size: .8125rem; font-weight: 500; color: var(--oro);
@@ -144,56 +145,3 @@
 .iq__notes span { font-size: .9375rem; line-height: 1.55; }
 .iq__small { margin: 1.5rem 0 0; font-size: .9375rem; color: var(--ardesia); }
 .iq__small a { color: var(--oro-testo); font-weight: 500; }
-
-/* ---------- Sezioni ---------- */
-.lp-section { padding-block: clamp(3.5rem, 8vw, 6rem); background: var(--bianco); }
-.lp-section--sand { background: var(--avorio); }
-.lp-head { max-width: 40rem; margin-bottom: clamp(2rem, 5vw, 3rem); }
-.lp-head h2 { font-size: clamp(1.9rem, 1.3rem + 2vw, 2.75rem); color: var(--blu-notte); margin-bottom: .75rem; }
-.lp-head p:last-child { color: var(--ardesia); margin: 0; }
-
-.lp-solutions { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; }
-@media (max-width: 860px) { .lp-solutions { grid-template-columns: 1fr; } }
-.lp-solutions li { padding: 2rem 1.75rem; border: 1px solid var(--linea); border-radius: var(--radius-l); background: var(--bianco); position: relative; }
-.lp-solutions li::after { content: ""; position: absolute; left: 1.75rem; top: 0; width: 48px; height: 3px; background: var(--oro); }
-.lp-solutions__n { display: block; font-size: 2.5rem; line-height: 1; font-weight: 300; color: var(--oro-testo); margin-bottom: 1.25rem; }
-.lp-solutions h3 { margin: 0 0 .25rem; font-size: 1.375rem; font-weight: 500; color: var(--blu-notte); }
-.lp-solutions__when { font-size: .875rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ardesia); }
-.lp-solutions li p:last-child { margin: 0; }
-
-.lp-journey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.25rem; position: relative; }
-.lp-journey::before { content: ""; position: absolute; top: 17px; left: 18px; right: 18px; height: 1px; background: var(--oro-testo); opacity: .4; }
-.lp-journey li { position: relative; }
-.lp-journey__dot {
-  position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
-  background: var(--blu-notte); color: var(--oro); font-weight: 600; font-size: .875rem; margin-bottom: 1rem;
-  box-shadow: 0 0 0 6px var(--avorio);
-}
-.lp-journey__when { margin: 0 0 .25rem; text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; font-weight: 500; color: var(--oro-testo); }
-.lp-journey h3 { margin: 0 0 .5rem; font-size: 1.1875rem; font-weight: 500; color: var(--blu-notte); }
-.lp-journey li p:last-child { margin: 0; font-size: .9375rem; color: var(--antracite); }
-@media (max-width: 960px) {
-  .lp-journey { grid-template-columns: 1fr; gap: 1.75rem; }
-  .lp-journey::before { top: 18px; bottom: 18px; left: 17px; right: auto; width: 1px; height: auto; }
-  .lp-journey li { padding-left: 3.5rem; }
-  .lp-journey__dot { position: absolute; left: 0; top: 0; }
-}
-
-.lp-calm { background: var(--blu-notte); color: var(--sabbia); padding-block: clamp(3.5rem, 8vw, 6rem); }
-.lp-calm__inner { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(2rem, 5vw, 4rem); align-items: center; }
-@media (max-width: 860px) { .lp-calm__inner { grid-template-columns: 1fr; } }
-.lp-calm h2 { font-size: clamp(1.9rem, 1.3rem + 2vw, 2.75rem); color: var(--bianco); margin-bottom: 1rem; max-width: 18ch; }
-.lp-calm__lead { font-weight: 300; font-size: 1.125rem; margin: 0; max-width: 46ch; }
-.lp-calm__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
-.lp-calm__list li { position: relative; padding: 1.1rem 1.25rem 1.1rem 3.25rem; border: 1px solid rgba(215, 180, 106, .3); border-radius: 12px; }
-.lp-calm__list li::before {
-  content: ""; position: absolute; left: 1.25rem; top: 1.45rem; width: 14px; height: 8px;
-  border-left: 2px solid var(--oro); border-bottom: 2px solid var(--oro); transform: rotate(-45deg);
-}
-
-.lp-cta { background: var(--sabbia); padding-block: clamp(3rem, 6vw, 4.5rem); }
-.lp-cta__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem; }
-.lp-cta h2 { font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.25rem); color: var(--blu-notte); max-width: 20ch; }
-.lp-cta__actions { display: flex; flex-wrap: wrap; gap: .75rem; }
-.lp-cta .btn-ghost { border-color: rgba(10, 28, 62, .3); }
-@media (max-width: 560px) { .lp-cta__actions .btn { width: 100%; } }

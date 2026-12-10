@@ -236,7 +236,7 @@ ${sectionTitle("Cosa succede ora")}
 ${
   hasDate
     ? `${step(1, "Lo studio verifica la disponibilità per il giorno e l'orario che hai indicato.")}
-${step(2, `Ti contattiamo al numero <strong style="font-weight:500;color:${C.navy};">${esc(d.telefono)}</strong> per confermare l'appuntamento o proporti un orario e giorno.`)}`
+${step(2, `Ti contattiamo al numero <strong style="font-weight:500;color:${C.navy};">${esc(d.telefono)}</strong> per confermare l'appuntamento o proporti un orario o un giorno alternativo.`)}`
     : `${step(1, "Lo studio legge le risposte che ci hai dato.")}
 ${step(2, `Ti contattiamo al numero <strong style="font-weight:500;color:${C.navy};">${esc(d.telefono)}</strong> per fissare insieme giorno e orario della prima visita.`)}`
 }
@@ -263,7 +263,7 @@ ${rows([
     ...(hasDate
       ? [
           `Abbiamo ricevuto la tua richiesta di prima visita per ${d.giorno} alle ${d.orario}.`,
-          `Ti contatteremo al numero ${d.telefono} per confermare l'appuntamento o proporti un orario e giorno.`,
+          `Ti contatteremo al numero ${d.telefono} per confermare l'appuntamento o proporti un orario o un giorno alternativo.`,
         ]
       : [
           "Abbiamo ricevuto la tua richiesta di prima visita.",
